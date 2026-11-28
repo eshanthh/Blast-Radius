@@ -144,15 +144,7 @@ flowchart LR
     Repository["Repository workspace<br/>GitHub + InsForge"] --> Saved["Saved inspection reports"]
 ```
 
-```mermaid
-xychart-beta
-    title "Participant workbook"
-    x-axis ["Components", "Dependencies", "Telemetry", "Practice cases"]
-    y-axis "Records" 0 --> 600
-    bar [60, 107, 600, 36]
-```
-
-The fictional workbook has no official answer key. The local benchmark works offline after setup; the hosted app uses a fixed workbook.
+The fictional workbook contains **60 components, 107 dependencies, 600 telemetry observations, and 36 practice cases**; it has no official answer key. The local benchmark works offline after setup, while the hosted app uses a fixed workbook.
 
 ## Run locally
 
