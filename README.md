@@ -144,7 +144,7 @@ flowchart LR
     Repository["Repository workspace<br/>GitHub + InsForge"] --> Saved["Saved inspection reports"]
 ```
 
-The fictional workbook has no official answer key. The local benchmark works offline after setup; the hosted app uses a fixed workbook.
+The fictional workbook contains **60 components, 107 dependencies, 600 telemetry observations, and 36 practice cases**; it has no official answer key. The local benchmark works offline after setup; the hosted app uses a fixed workbook.
 
 ## Run locally
 
