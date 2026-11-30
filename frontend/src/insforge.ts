@@ -2,6 +2,9 @@ import { createClient } from '@insforge/sdk'
 
 // Same-origin proxy keeps refresh cookies first-party. No admin credential belongs here.
 export const authConfigured = Boolean(import.meta.env.VITE_INSFORGE_ANON_KEY)
+// Capture the return before the SDK consumes and removes its query parameters.
+export let oauthReturn = location.hash === '#login' && ['insforge_code', 'error'].some(key => new URLSearchParams(location.search).has(key))
+export function clearOAuthReturn() { oauthReturn = false }
 export const insforge = createClient({
   baseUrl: window.location.origin,
   anonKey: import.meta.env.VITE_INSFORGE_ANON_KEY || '',

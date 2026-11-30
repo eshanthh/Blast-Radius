@@ -83,3 +83,59 @@
 ## GitHub README refresh · 28 November 2026
 
 - Reorganized the README around the live demo, local setup, and engineering references. Added Mermaid deployment, simulation, and workbook diagrams, plus API and repository storage schemas. Rendered all three diagrams in Chrome and verified the documented CH013 baseline and L008 mitigation against the live API.
+
+## Color-only palette preview · 28 November 2026
+
+- Applied the user's supplied emerald/obsidian palette to the existing workspace theme, with porcelain/mint accents in the light homepage and workspace. Preserved layout, typography, navigation, authentication, simulator behavior and dataset. Source edits are limited to CSS colors and SVG color bindings.
+- Fixed dark-mode contrast in controls, graph nodes and risk badges, chart labels/tooltips, notices, repository forms, search dialog and focus indicators. Used lighter control outlines than decorative dividers so input boundaries remain visible. Kept root, high, degraded and uncertain risk meanings distinct.
+- Used gpt-taste and image-to-code guidance within the user's color-only constraint. Reviewed actual Chrome screenshots of the homepage, light/dark dataset, simulator and mocked signed-in workspace, including mobile. The supplied palette took precedence over the earlier generated reference; no layout redesign.
+- Frontend lint, typecheck and build passed. All 19 existing Chrome regression tests passed against the local preview with hosted benchmark responses and mocked authentication. A new rendered-color regression passed after correcting Recharts' inline axis colors; sampled simulator controls, graph/risk labels, chart ticks and search text meet 4.5:1. This is targeted contrast coverage, not a full accessibility audit.
+- Local preview only. No GitHub push, deployment, backend configuration or credential changes. Awaiting the user's visual decision before publication.
+
+## Homepage theme control · 28 November 2026
+
+- Added a labeled sun/moon button beside the homepage login link. Extracted the existing saved-theme behavior into a shared hook so homepage and workspace use the same preference, including the existing fallback when browser storage is unavailable.
+- Applied the established emerald/obsidian palette to all homepage sections, buttons, illustrations and footer. Preserved content, layout, GSAP behavior and product workflows. Used gpt-taste/image-to-code guidance within the existing precise design system; no new image generation or redesign was needed.
+- Reviewed desktop and 320px screenshots. Lint, typecheck and build passed; 11 targeted browser tests passed, covering theme persistence across routes/reloads, keyboard activation, 320/390/768/1440px widths, sampled 4.5:1 text contrast, blocked preference storage, and mocked onboarding with hosted benchmark flows.
+- Local only; no push or deployment.
+
+## Social sign-in and navigation motion · 28 November 2026
+
+- Added GitHub and Google buttons to login and signup using the providers advertised by InsForge. The browser SDK uses PKCE with the existing approved `/#login` return URL. The production gateway allows only the two provider starts and the code exchange through its existing origin, size and cookie controls.
+- InsForge already served both provider authorization URLs using Shared Keys. Added instructions for optional project-owned OAuth credentials in `docs/INSFORGE.md`. A real provider consent and account sign-in requires the user’s account. Automated browser flows use simulated consent and exchange responses.
+- Used a generated sign-in reference for provider button and divider placement, then reviewed desktop and 320px browser renders. Kept the established layout and added short entrance fades and interaction feedback with reduced-motion support.
+- Local validation: frontend lint, typecheck and build passed; 36 Python tests passed. All 28 browser checks passed (27 in the full run, plus the corrected recovery-test selector on targeted rerun), covering PKCE, cancellation, failed provider starts, expired returns, mobile/keyboard access, reduced motion, email auth, contrast and benchmark flows. Reviewed desktop and 320px login screenshots.
+- Verified live localhost provider starts: GitHub and Google authorization pages are reached through the existing InsForge configuration. No real account consent/session was completed; successful exchanges in regression tests are mocked. GitHub Shared Keys callback was confirmed as `https://api.insforge.dev/auth/v1/shared/callback`.
+- Added brief route fades to auth, dashboard and benchmark pages, softened the homepage entrance, and retained simulator state and existing GSAP result animations. Reduced-motion preferences disable entrances and smooth anchor scrolling.
+- The release uses the existing InsForge Shared Keys setup and the hosted `/#login` return URL. The frontend and same-origin auth gateway ship together on InsForge Compute.
+
+## Restore deployed baseline and add documentation navigation · 28 November 2026
+
+- Reverted the local change-review consolidation and repository graph work to e1d92c1. Before adding navigation, the rebuilt entry JavaScript and stylesheet filenames matched the live deployment exactly (index-BdaPDZeT.js and index-pLEW0Wsp.css).
+- Added one Docs / Changelog menu beside How it works and Explore demo, linking to the repository README and PROGRESS history. The homepage navigation wraps on small screens so the new menu stays accessible.
+- Applied gpt-taste and image-to-code within the user's precise existing screenshot/design constraint. Codex made the navigation addition and rollback. This narrow change uses the existing visual system.
+- Validation passed frontend build, type checking, lint, whitespace checks, keyboard menu opening, light/dark rendering and overflow checks at 1440/1024/820/768/390/320px. The restored simulator ran CH013 and displayed the original urgency control. Chrome reported zero page errors. Changes are available in the local preview.
+
+## Internal docs, auth theme, and lighter motion · 28 November 2026
+
+- Replaced the homepage menu's GitHub destinations with internal documentation and changelog routes. Added six readable guides covering getting started, simulation and mitigation, risk rules and evidence, repository inspections, local setup, and the API. Changelog distinguishes local preview work from the restored deployed release. Content retains benchmark/repository scope and known verification limits.
+- Used the requested gpt-taste and image-to-code skills: generated and analyzed documentation/changelog references, then implemented the existing porcelain/mint visual system with sidebar navigation, flat article sections, responsive layouts, and dark mode. Codex authored the implementation and documentation.
+- Added the shared persisted theme toggle to login, signup, and password reset, including dark inputs, notices, and accessible control contrast. Hidden homepage Get started while the session resolves and for authenticated visitors; Workspace remains available.
+- Replaced nested scroll pinning with a CSS sticky workflow heading, removed animated accordion column resizing, and shortened entrance motion while keeping content opaque. Removed the ScrollTrigger import/chunk entry and stopped the auth page's perpetual one-second timer when no resend countdown is running. No network latency or frame-rate improvement is claimed without profiling.
+- Validation: production build, TypeScript checking, lint, and whitespace checks passed. All 32 Chrome regression tests passed, including four new tests for theme persistence, authenticated homepage navigation, internal docs/deep links, and immediate content visibility/reduced motion. Auth responses are mocked; no real OAuth consent or email delivery was tested. Reviewed desktop docs and dark login screenshots and mobile auth/changelog renders; documentation overflow checks passed at 1440/820/390/320px.
+- Local preview only on port 5173. No push, deployment, backend changes, or engine/dataset changes.
+
+## Restore workflow motion and preload sign-in options · 29 November 2026
+
+- Corrected the previous motion simplification: restored the workflow's pinned, scroll-driven card stacking using one GSAP ScrollTrigger timeline. Incoming cards slide upward while prior cards scale subtly; the scene reverses on upward scrolling. Only transforms animate during scroll, with one font-ready refresh. Small/short viewports and reduced-motion users retain the readable document flow. Preserved the existing homepage design using the requested gpt-taste guidance.
+- The homepage now preloads public authentication configuration. Login and signup share the in-flight request and a five-minute memory cache, so route changes do not repeatedly wait for provider discovery. Providers still come from the backend configuration; no credentials or sessions enter this cache. Added an unanimated reserved loading area for cold requests and a retry action for failures. Used the InsForge SDK integration skill and the installed SDK's public-config method.
+- Validation: build, type checking, lint, and whitespace checks passed. All 35 Chrome regression checks passed. New coverage verifies one settings request across home/login/signup, cache expiry and provider removal, cold-load form position stability, failure recovery, reversible single-pin stacking, and cleanup for reduced motion/mobile. Reviewed start/middle/end workflow screenshots. Auth responses in regression tests are mocked; cold network latency and actual provider consent are not eliminated or claimed tested.
+- Local preview only. No push, deployment, backend/provider configuration, or simulation engine changes.
+
+## Snorlax companion — 2026-11-29
+
+- Added an original SVG Snorlax companion with mouse, touch, and keyboard movement, a responsive chat panel, and session-only conversation history.
+- Added server-side Gemini chat grounded in the workbook and cached simulation, with bounded context, shared request limits, sanitized errors, and retryable UI. Kept the API key in ignored local configuration only.
+- Verified a live Gemini 2.5 Flash response against S006: 22 downstream, 1 High, 15 Degraded, 6 Uncertain. Added backend and browser coverage; see docs/CHATBOT.md for configuration.
+- Implementation and test work performed with Codex; human contribution attribution is unchanged.
+- PR validation on current main: 46 backend tests, 4 chatbot Playwright tests, TypeScript production build, ESLint, and a supplied-key scan passed.

@@ -49,7 +49,7 @@ export default function Dashboard() {
   }
   function focusConnect() { setSelected(null); requestAnimationFrame(() => input.current?.focus()) }
   return <WorkspaceShell section="workspace" operationBusy={busy} onWorkspace={() => setSelected(null)}>
-    <main id="main-content" tabIndex={-1} className="workspace-main"><div className="workspace-breadcrumb"><Folder size={17} /><ChevronRight size={15} /><button type="button" onClick={() => setSelected(null)}>Workspace</button>{selected && <><ChevronRight size={15} /><span>{selected.full_name}</span></>}</div>
+    <main id="main-content" tabIndex={-1} className="workspace-main route-enter"><div className="workspace-breadcrumb"><Folder size={17} /><ChevronRight size={15} /><button type="button" onClick={() => setSelected(null)}>Workspace</button>{selected && <><ChevronRight size={15} /><span>{selected.full_name}</span></>}</div>
       <header className="workspace-heading"><div><h1>{selected ? selected.full_name : 'Your code. A clearer picture.'}</h1><p>{selected ? 'A static inspection of your repository, pinned to a commit.' : 'Connect a GitHub repository to inspect its structure and dependencies.'}</p></div><button className="product-button dark" type="button" onClick={focusConnect}><Plus size={17} />Connect repository</button></header>
       {error && <div className="product-error" role="alert">{error}<button type="button" onClick={() => { setError(''); setLoading(true); setAttempt(attempt + 1) }}>Retry loading workspace</button></div>}
       {notice && <p className="workspace-notice" role="status"><Check size={16} />{notice}</p>}

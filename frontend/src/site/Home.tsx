@@ -1,11 +1,14 @@
-import { useRef, useState } from 'react'
-import { ArrowRight, ArrowUpRight, GitBranch, Github, FileCode2, Network, LockKeyhole } from 'lucide-react'
+import { useEffect, useRef, useState } from 'react'
+import { ArrowRight, ArrowUpRight, GitBranch, Github, FileCode2, Network, LockKeyhole, Moon, Sun } from 'lucide-react'
 import gsap from 'gsap'
 import { ScrollTrigger } from 'gsap/ScrollTrigger'
 import { useGSAP } from '@gsap/react'
 import { Brand, NetworkArt, SiteFooter } from './Shared'
 import { useAuth } from '../auth'
-gsap.registerPlugin(ScrollTrigger, useGSAP)
+import { useTheme } from './useTheme'
+import { loadAuthConfig } from '../authConfig'
+import { authConfigured } from '../insforge'
+gsap.registerPlugin(useGSAP, ScrollTrigger)
 const capabilities = ['Manifest dependencies', 'Repository inventory', 'Infrastructure signals', 'Evidence-led simulation']
 const features = [
   { title: 'Read your dependencies.', description: 'See package declarations from JavaScript and Python manifests, tied to a specific commit.', icon: FileCode2 },
@@ -15,26 +18,39 @@ const features = [
 export default function Home() {
   const root = useRef<HTMLDivElement>(null)
   const [expanded, setExpanded] = useState(0)
-  const { user } = useAuth()
+  const { user, loading } = useAuth()
+  const [dark, setDark] = useTheme()
+  useEffect(() => {
+    if (authConfigured) void loadAuthConfig().catch(() => { /* Auth page offers retry on failure. */ })
+  }, [])
   useGSAP(() => {
     const media = gsap.matchMedia()
     media.add('(prefers-reduced-motion: no-preference)', () => {
-      gsap.from('.home-entrance', { y: 20, opacity: 0, duration: .8, stagger: .1, ease: 'power3.out' })
-      gsap.from('.network-point', { opacity: .2, duration: 1.1, stagger: .1, ease: 'power2.out' })
+      gsap.from('.home-entrance', { y: 8, duration: .3, stagger: .025, ease: 'power2.out', clearProps: 'transform' })
     })
-    media.add('(min-width: 1000px) and (prefers-reduced-motion: no-preference)', () => {
-      ScrollTrigger.create({ trigger: '.workflow', start: 'top 110px', end: 'bottom 640px', pin: '.workflow-title', pinSpacing: false })
-      gsap.utils.toArray<HTMLElement>('.workflow-step').forEach((card, i, cards) => {
-        if (i < cards.length - 1) {
-          ScrollTrigger.create({ trigger: card, start: `top ${110 + i * 25}px`, endTrigger: '.workflow', end: 'bottom 640px', pin: true, pinSpacing: false })
-          gsap.to(card, { scale: .97, scrollTrigger: { trigger: cards[i + 1], start: 'top 80%', end: 'top 35%', scrub: true } })
-        }
+    media.add('(min-width: 1000px) and (min-height: 760px) and (prefers-reduced-motion: no-preference)', () => {
+      const workflow = root.current!.querySelector<HTMLElement>('.workflow')!
+      const cards = Array.from(workflow.querySelectorAll<HTMLElement>('.workflow-step'))
+      workflow.classList.add('workflow-animated')
+      gsap.set(cards.slice(1), { yPercent: 115 })
+      // A single pin owns the scene. Only card transforms change during scrolling.
+      const timeline = gsap.timeline({ scrollTrigger: {
+        trigger: workflow, start: 'top 64px', end: () => `+=${window.innerHeight * 1.7}`,
+        pin: true, scrub: .35, anticipatePin: 1, invalidateOnRefresh: true,
+      } })
+      cards.slice(1).forEach((card, index) => {
+        timeline.to(cards[index], { scale: .96, duration: 1, ease: 'none' }, index)
+          .to(card, { yPercent: 0, y: (index + 1) * 18, duration: 1, ease: 'none' }, index)
       })
+      // Re-measure once fonts settle; no scroll-time layout reads.
+      let active = true
+      void document.fonts.ready.then(() => { if (active) ScrollTrigger.refresh() })
+      return () => { active = false; workflow.classList.remove('workflow-animated') }
     })
     return () => media.revert()
   }, { scope: root })
-  return <div ref={root} className="product-site">
-    <header className="product-nav"><Brand /><nav aria-label="Main navigation"><a href="#how-it-works">How it works</a><a href="#simulator">Explore demo <ArrowUpRight size={14} /></a></nav><div className="nav-actions"><a className="quiet-link" href={user ? '#dashboard' : '#login'}>{user ? 'Workspace' : 'Log in'}</a><a className="product-button lime" href={user ? '#dashboard' : '#signup'}>Get started <ArrowRight size={16} /></a></div></header>
+  return <div ref={root} className="product-site home-page" data-theme={dark ? 'dark' : 'light'}>
+    <header className="product-nav route-enter"><Brand /><nav aria-label="Main navigation"><a href="#how-it-works">How it works</a><a href="#simulator">Explore demo <ArrowUpRight size={14} /></a><details className="home-docs-menu"><summary>Docs / Changelog</summary><div className="home-docs-links"><a href="#docs">Documentation <ArrowUpRight size={14} /></a><a href="#docs/changelog">Changelog <ArrowUpRight size={14} /></a></div></details></nav><div className="nav-actions"><button type="button" className="home-theme-toggle" aria-label={dark ? 'Use light theme' : 'Use dark theme'} title={dark ? 'Use light theme' : 'Use dark theme'} onClick={() => setDark(!dark)}>{dark ? <Sun size={19} /> : <Moon size={19} />}</button><a className="quiet-link" href={user ? '#dashboard' : '#login'}>{user ? 'Workspace' : 'Log in'}</a>{!loading && !user && <a className="product-button lime" href="#signup">Get started <ArrowRight size={16} /></a>}</div></header>
     <main className="w-full max-w-full overflow-x-hidden" id="main-content">
       <section className="home-hero">
         <h1 className="home-entrance max-w-6xl">See the impact.<br />Before you ship.</h1>
@@ -45,7 +61,7 @@ export default function Home() {
       <div className="capability-strip" aria-label="Product capabilities"><div className="capability-track">{[0, 1].map(copy => <div key={copy} aria-hidden={copy === 1}>{capabilities.map(label => <span key={label}><GitBranch size={17} />{label}</span>)}</div>)}</div></div>
       <section className="feature-section">
         <h2>A little more <span className="inline-server"><img src="/server-stack.webp" alt="" /></span> context.<br />A lot less guesswork.</h2>
-        <div className="feature-accordion" style={{ gridAutoFlow: 'dense', gridTemplateColumns: features.map((_, i) => expanded === i ? '1.5fr' : '1fr').join(' ') }}>{features.map(({ title, description, icon: Icon }, i) => <article key={title} className={expanded === i ? 'expanded' : ''} onMouseEnter={() => setExpanded(i)}><button type="button" aria-expanded={expanded === i} aria-controls={`feature-${i}`} onClick={() => setExpanded(i)}><Icon size={27} /><span className="feature-title">{title}</span><ArrowUpRight size={21} /></button><p id={`feature-${i}`} hidden={expanded !== i}>{description}</p></article>)}</div>
+        <div className="feature-accordion" style={{ gridAutoFlow: 'dense' }}>{features.map(({ title, description, icon: Icon }, i) => <article key={title} className={expanded === i ? 'expanded' : ''} onMouseEnter={() => setExpanded(i)}><button type="button" aria-expanded={expanded === i} aria-controls={`feature-${i}`} onClick={() => setExpanded(i)}><Icon size={27} /><span className="feature-title">{title}</span><ArrowUpRight size={21} /></button><p id={`feature-${i}`} hidden={expanded !== i}>{description}</p></article>)}</div>
       </section>
       <section className="workflow" id="how-it-works"><div className="workflow-title"><h2>From repository<br />to a clearer<br />picture.</h2><p>Start with what your code can tell you. Keep the assumptions visible.</p><a className="quiet-link" href={user ? '#dashboard' : '#signup'}>Open your workspace <ArrowUpRight size={17} /></a></div><div className="workflow-steps">
         <article className="workflow-step"><Github size={29} /><h3>Connect your code.</h3><p>Paste a GitHub URL. For a private repository, provide a token with read-only access. We never execute your code.</p><div className="url-illustration"><Github size={18} /><span>github.com / your-team / your-app</span><ArrowRight size={18} /></div></article>

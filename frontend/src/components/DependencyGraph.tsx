@@ -53,7 +53,7 @@ function groupBy(items: Component[], key: (item: Component) => string) {
   return groups
 }
 
-const stroke = { active: '#087461', ordinary: '#81928f', uncertain: '#75649b', muted: '#a7b6b2' }
+const stroke = { active: 'var(--graph-active, #087461)', ordinary: 'var(--graph-edge, #81928f)', uncertain: 'var(--graph-uncertain, #75649b)', muted: 'var(--graph-edge, #a7b6b2)' }
 
 export default function DependencyGraph({ components, dependencies, affected, selected, onSelect,
   cycleIds = [], roles = {}, layout = 'domains', showUnexposed = false }: {

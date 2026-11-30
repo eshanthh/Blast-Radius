@@ -29,7 +29,7 @@ export default defineConfig(({ mode }) => {
     build: {
       rollupOptions: {
         output: {
-          manualChunks: { graph: ['@xyflow/react'], charts: ['recharts'], motion: ['gsap', 'gsap/ScrollTrigger'] },
+          manualChunks: { graph: ['@xyflow/react'], charts: ['recharts'], motion: ['gsap'] },
         },
       },
     },

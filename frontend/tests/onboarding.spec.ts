@@ -155,3 +155,257 @@ test('retired integration link resolves to the existing repository workspace', a
   await expect(page).toHaveURL(/#dashboard$/)
   await expect(page.getByLabel('Repository URL')).toBeVisible()
 })
+
+for (const [provider, label, authPage] of [['github', 'GitHub', 'login'], ['google', 'Google', 'signup']] as const) {
+  test(`uses InsForge PKCE for ${label} sign-in and opens the workspace`, async ({ page, baseURL }) => {
+    await mockPlatform(page)
+    const origin = new URL(baseURL!).origin
+    const providerURL = `https://${provider}.example.test/authorize`
+    let challenge = ''
+    await page.route('**/api/auth/public-config', route => route.fulfill({ json: { ...config, oAuthProviders: [provider] } }))
+    await page.route(`**/api/auth/oauth/${provider}*`, async route => {
+      const params = new URL(route.request().url()).searchParams
+      expect(params.get('redirect_uri')).toBe(`${origin}/#login`)
+      challenge = params.get('code_challenge') || ''
+      expect(challenge).toMatch(/^[\w-]{43}$/)
+      await route.fulfill({ json: { authUrl: providerURL } })
+    })
+    await page.route(providerURL, route => route.fulfill({ status: 302, headers: { location: `${origin}/?insforge_code=mock-one-time-code#login` } }))
+    await page.route('**/api/auth/oauth/exchange', async route => {
+      const { code, code_verifier } = route.request().postDataJSON()
+      expect(code).toBe('mock-one-time-code')
+      const { createHash } = await import('node:crypto')
+      expect(createHash('sha256').update(code_verifier).digest('base64url')).toBe(challenge)
+      await route.fulfill({ json: session })
+    })
+    await page.emulateMedia({ reducedMotion: 'reduce' })
+    await page.goto(`/#${authPage}`)
+    await expect(page.locator('.auth-layout')).toHaveCSS('animation-name', 'none')
+    await page.getByRole('button', { name: `Continue with ${label}` }).click()
+    await expect(page.getByRole('heading', { name: 'Your code. A clearer picture.' })).toBeVisible()
+    await expect(page).toHaveURL(`${origin}/#dashboard`)
+  })
+}
+
+test('an OAuth cancellation returns to an actionable login form', async ({ page }) => {
+  await mockPlatform(page)
+  await page.goto('/?error=access_denied#login')
+  await expect(page.getByRole('alert')).toContainText('Sign-in was cancelled or could not finish')
+  await expect(page.getByRole('button', { name: 'Log in', exact: true })).toBeEnabled()
+  await expect(page).toHaveURL(/\/#login$/)
+})
+
+
+test('OAuth start failure restores both providers and email sign-in', async ({ page }) => {
+  await mockPlatform(page)
+  await page.route('**/api/auth/public-config', route => route.fulfill({ json: { ...config, oAuthProviders: ['github', 'google'] } }))
+  await page.route('**/api/auth/oauth/github*', route => route.fulfill({ status: 503, json: { message: 'Unavailable' } }))
+  await page.goto('/#login')
+  await page.getByRole('button', { name: 'Continue with GitHub' }).click()
+  await expect(page.getByRole('alert')).toContainText('Could not start GitHub sign-in')
+  await expect(page.getByRole('button', { name: 'Continue with Google' })).toBeEnabled()
+  await expect(page.getByRole('button', { name: 'Log in', exact: true })).toBeEnabled()
+})
+
+test('expired OAuth returns stay recoverable without repeating errors on later visits', async ({ page }) => {
+  await mockPlatform(page)
+  await page.route('**/api/auth/oauth/exchange', route => route.fulfill({ status: 400, json: { message: 'Expired code' } }))
+  await page.goto('/?insforge_code=expired#login')
+  await expect(page.getByRole('alert')).toContainText('Sign-in was cancelled or could not finish')
+  await page.getByRole('link', { name: 'Back to home' }).click()
+  await page.getByRole('banner').getByRole('link', { name: 'Log in', exact: true }).click()
+  await expect(page.getByRole('alert')).toHaveCount(0)
+})
+
+test('social sign-in fits mobile, supports keyboard and respects motion preference', async ({ page }) => {
+  await mockPlatform(page)
+  await page.route('**/api/auth/public-config', route => route.fulfill({ json: { ...config, oAuthProviders: ['github', 'google'] } }))
+  await page.emulateMedia({ reducedMotion: 'no-preference' })
+  await page.goto('/#login')
+  await expect(page.locator('.auth-layout')).toHaveCSS('animation-name', 'route-enter')
+  for (const width of [320, 390, 1280]) {
+    await page.setViewportSize({ width, height: 900 })
+    for (const provider of ['GitHub', 'Google']) await expect(page.getByRole('button', { name: `Continue with ${provider}` })).toBeInViewport()
+    expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(width)
+  }
+  await page.getByRole('button', { name: 'Continue with GitHub' }).focus()
+  await page.keyboard.press('Tab')
+  await expect(page.getByRole('button', { name: 'Continue with Google' })).toBeFocused()
+  await page.emulateMedia({ reducedMotion: 'reduce' })
+  await expect(page.locator('.auth-layout')).toHaveCSS('animation-name', 'none')
+  await page.getByRole('link', { name: 'Back to home' }).click()
+  await expect(page.locator('.home-hero h1')).toHaveCSS('opacity', '1')
+  await expect(page.locator('.home-hero h1')).toHaveCSS('transform', 'none')
+})
+
+test('auth theme persists through signup, reset, home and reload without overflow', async ({ page }) => {
+  await mockPlatform(page)
+  await page.setViewportSize({ width: 320, height: 900 })
+  await page.goto('/#login')
+  await page.getByRole('button', { name: 'Use dark theme' }).click()
+  for (const route of ['signup', 'reset', 'home', 'login']) {
+    await page.goto('/#' + route)
+    await expect(page.locator('.product-site')).toHaveAttribute('data-theme', 'dark')
+    await expect(page.getByRole('button', { name: 'Use light theme' })).toBeVisible()
+    expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(320)
+  }
+  await page.reload()
+  await expect(page.locator('.auth-page')).toHaveAttribute('data-theme', 'dark')
+  await page.screenshot({ path: '/tmp/blastradius-auth-dark-mobile.png', fullPage: true })
+  await page.setViewportSize({ width: 1440, height: 1000 })
+  await page.screenshot({ path: '/tmp/blastradius-auth-dark-desktop.png', fullPage: true })
+  await page.getByRole('button', { name: 'Use light theme' }).click()
+  await expect(page.locator('.auth-page')).toHaveAttribute('data-theme', 'light')
+})
+
+test('Get started disappears after login and stays hidden on home reload', async ({ page }) => {
+  await mockPlatform(page)
+  await page.goto('/')
+  await expect(page.getByRole('link', { name: 'Get started' })).toBeVisible()
+  await page.locator('.product-nav').getByRole('link', { name: 'Log in', exact: true }).click()
+  await page.getByLabel('Email', { exact: true }).fill(user.email)
+  await page.getByLabel('Password', { exact: true }).fill('secure-password')
+  await page.getByRole('button', { name: 'Log in', exact: true }).click()
+  await expect(page).toHaveURL(/#dashboard$/)
+  await page.goto('/#home')
+  await expect(page.locator('.product-nav').getByRole('link', { name: 'Workspace', exact: true })).toBeVisible()
+  await expect(page.getByRole('link', { name: 'Get started' })).toHaveCount(0)
+  await page.reload()
+  await expect(page.locator('.product-nav').getByRole('link', { name: 'Workspace', exact: true })).toBeVisible()
+  await expect(page.getByRole('link', { name: 'Get started' })).toHaveCount(0)
+  await page.goto('/#dashboard')
+  await page.getByRole('button', { name: 'Sign out' }).click()
+  await expect(page.getByRole('heading', { name: 'Welcome back.' })).toBeVisible()
+  await page.goto('/#home')
+  await expect(page.getByRole('link', { name: 'Get started' })).toBeVisible()
+})
+
+test('documentation and changelog stay inside the app and support deep links', async ({ page }) => {
+  await mockPlatform(page)
+  await page.goto('/')
+  await page.locator('.home-docs-menu summary').click()
+  await page.locator('.home-docs-links').getByRole('link', { name: 'Documentation' }).click()
+  await expect(page.getByRole('heading', { name: 'Understand the impact.', exact: true })).toBeVisible()
+  const topics = page.getByRole('navigation', { name: 'Documentation topics' })
+  await topics.getByRole('link', { name: 'Risk rules & evidence' }).click()
+  await expect(page.getByRole('heading', { name: 'Know what each label means.' })).toBeVisible()
+  await page.reload()
+  await expect(page.getByRole('heading', { name: 'Know what each label means.' })).toBeVisible()
+  await page.getByRole('navigation', { name: 'Documentation navigation' }).getByRole('link', { name: 'Changelog' }).click()
+  await expect(page.getByRole('heading', { name: 'Changelog', exact: true })).toBeVisible()
+  await expect(page.getByRole('heading', { name: 'Theme and navigation polish' })).toBeVisible()
+  await expect(page.locator('.docs-page a[href*="github.com"]')).toHaveCount(0)
+  await page.goBack()
+  await expect(page.getByRole('heading', { name: 'Know what each label means.' })).toBeVisible()
+  for (const width of [1440, 820, 390, 320]) {
+    await page.setViewportSize({ width, height: 1000 })
+    await page.goto('/#docs')
+    await expect(page.getByRole('heading', { name: 'Understand the impact.' })).toBeVisible()
+    expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(width)
+    if (width === 1440) await page.screenshot({ path: '/tmp/blastradius-docs-internal.png', fullPage: true })
+    await page.goto('/#docs/changelog')
+    await expect(page.getByRole('heading', { name: 'Changelog', exact: true })).toBeVisible()
+    expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(width)
+  }
+  await page.getByRole('button', { name: 'Use dark theme' }).click()
+  await expect(page.getByRole('button', { name: 'Use light theme' })).toHaveCSS('color', 'rgb(239, 247, 241)')
+  await page.screenshot({ path: '/tmp/blastradius-changelog-dark-mobile.png', fullPage: true })
+})
+
+test('home content stays opaque during motion and respects reduced motion', async ({ page }) => {
+  await mockPlatform(page)
+  await page.emulateMedia({ reducedMotion: 'no-preference' })
+  await page.goto('/')
+  await expect(page.locator('.home-hero h1')).toHaveCSS('opacity', '1')
+  await expect(page.locator('.hero-actions')).toHaveCSS('opacity', '1')
+  await page.getByRole('link', { name: 'How it works' }).click()
+  await expect(page.locator('.workflow-title')).toBeInViewport()
+  await page.emulateMedia({ reducedMotion: 'reduce' })
+  await page.goto('/#login')
+  await expect(page.locator('.auth-layout')).toHaveCSS('animation-name', 'none')
+})
+
+
+test('homepage preloads provider settings once for login and signup', async ({ page }) => {
+  await mockPlatform(page)
+  let requests = 0
+  await page.route('**/api/auth/public-config', async route => {
+    requests++
+    await route.fulfill({ json: { ...config, oAuthProviders: ['github', 'google'] } })
+  })
+  await page.goto('/')
+  await expect.poll(() => requests).toBe(1)
+  await page.locator('.product-nav').getByRole('link', { name: 'Log in', exact: true }).click()
+  await expect(page.getByRole('button', { name: 'Continue with Google' })).toBeEnabled()
+  await expect(page.getByRole('button', { name: 'Continue with GitHub' })).toBeEnabled()
+  await page.getByRole('link', { name: 'Back to home' }).click()
+  await page.getByRole('link', { name: 'Get started' }).click()
+  await expect(page.getByRole('button', { name: 'Continue with Google' })).toBeEnabled()
+  expect(requests).toBe(1)
+  // Expired public settings must be refreshed, including provider removals.
+  await page.clock.setFixedTime(Date.now() + 6 * 60 * 1000)
+  await page.route('**/api/auth/public-config', route => { requests++; return route.fulfill({ json: config }) })
+  await page.getByRole('link', { name: 'Log in', exact: true }).click()
+  await expect(page.getByRole('button', { name: 'Log in', exact: true })).toBeEnabled()
+  expect(requests).toBe(2)
+  await expect(page.getByRole('button', { name: 'Continue with Google' })).toHaveCount(0)
+})
+
+test('cold auth reserves provider space and failed settings can retry', async ({ page }) => {
+  await mockPlatform(page)
+  let release!: () => void
+  const pending = new Promise<void>(resolve => { release = resolve })
+  let requests = 0
+  await page.route('**/api/auth/public-config', async route => {
+    requests++
+    await pending
+    await route.fulfill({ json: { ...config, oAuthProviders: ['github', 'google'] } })
+  })
+  await page.goto('/#login')
+  await expect(page.getByRole('status', { name: 'Loading sign-in options' })).toBeVisible()
+  const before = await page.getByLabel('Email', { exact: true }).boundingBox()
+  release()
+  await expect(page.getByRole('button', { name: 'Continue with Google' })).toBeEnabled()
+  const after = await page.getByLabel('Email', { exact: true }).boundingBox()
+  expect(Math.abs(after!.y - before!.y)).toBeLessThan(2)
+  expect(requests).toBe(1)
+  await page.route('**/api/auth/public-config', route => route.fulfill({ status: 400, json: { message: 'Settings unavailable' } }))
+  await page.reload()
+  await expect(page.getByRole('button', { name: 'Retry sign-in options' })).toBeVisible()
+  await page.route('**/api/auth/public-config', route => route.fulfill({ json: { ...config, oAuthProviders: ['github'] } }))
+  await page.getByRole('button', { name: 'Retry sign-in options' }).click()
+  await expect(page.getByRole('button', { name: 'Continue with GitHub' })).toBeEnabled()
+  await expect(page.getByRole('button', { name: 'Continue with Google' })).toHaveCount(0)
+})
+
+test('workflow pins once and stacks cards with reversible scroll motion', async ({ page }) => {
+  await mockPlatform(page)
+  await page.setViewportSize({ width: 1440, height: 1000 })
+  await page.emulateMedia({ reducedMotion: 'no-preference' })
+  await page.goto('/')
+  await page.evaluate(() => document.fonts.ready)
+  const scene = page.locator('.workflow')
+  const cards = page.locator('.workflow-step')
+  await expect(page.locator('.pin-spacer')).toHaveCount(1)
+  const start = await scene.evaluate(el => el.getBoundingClientRect().top + window.scrollY - 64)
+  await page.evaluate(y => window.scrollTo(0, y), start)
+  await expect(cards.nth(1)).not.toBeInViewport()
+  await page.screenshot({ path: '/tmp/blastradius-workflow-start.png' })
+  await page.evaluate(y => window.scrollTo(0, y), start + 900)
+  await expect.poll(async () => (await cards.nth(1).boundingBox())!.y).toBeLessThan(150)
+  await page.screenshot({ path: '/tmp/blastradius-workflow-middle.png' })
+  await page.evaluate(y => window.scrollTo(0, y), start + 1700)
+  await expect.poll(async () => (await cards.nth(2).boundingBox())!.y).toBeLessThan(160)
+  await expect(page.getByRole('link', { name: 'Try a scenario' })).toBeInViewport()
+  await page.screenshot({ path: '/tmp/blastradius-workflow-end.png' })
+  await page.evaluate(y => window.scrollTo(0, y), start)
+  await expect.poll(async () => (await cards.nth(1).boundingBox())!.y).toBeGreaterThan(500)
+  await page.emulateMedia({ reducedMotion: 'reduce' })
+  await expect(page.locator('.pin-spacer')).toHaveCount(0)
+  await expect(cards.nth(1)).toHaveCSS('transform', 'none')
+  await page.emulateMedia({ reducedMotion: 'no-preference' })
+  await page.setViewportSize({ width: 390, height: 844 })
+  await expect(page.locator('.pin-spacer')).toHaveCount(0)
+  await expect(cards.nth(2)).toHaveCSS('transform', 'none')
+  expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(390)
+})

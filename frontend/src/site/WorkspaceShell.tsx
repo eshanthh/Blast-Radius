@@ -1,8 +1,9 @@
-import { useEffect, useState, type ReactNode } from 'react'
+import { useState, type ReactNode } from 'react'
 import { Folder, LogOut, Zap, PanelLeftClose, PanelLeftOpen, Network, FileText, FlaskConical, BookOpen, Database, ListChecks, Activity, Menu, X } from 'lucide-react'
 import { useAuth } from '../auth'
 import { signOutReliably } from '../insforge'
 import { Brand } from './Shared'
+import { useTheme } from './useTheme'
 import WorkspaceTools from '../workspace/WorkspaceTools'
 import type { Component } from '../types'
 import '../workspace/workspace.css'
@@ -18,8 +19,7 @@ export default function WorkspaceShell({ section, children, onWorkspace, operati
   const [mobileMenuRoute, setMobileMenuRoute] = useState<string | null>(null)
   const mobileMenu = mobileMenuRoute === activeRoute
   const [collapsed, setCollapsed] = useState(false)
-  const [dark, setDark] = useState(() => { try { return localStorage.getItem('blastradius-theme') === 'dark' } catch { return false } })
-  useEffect(() => { try { localStorage.setItem('blastradius-theme', dark ? 'dark' : 'light') } catch { /* Preferences remain usable without storage. */ } }, [dark])
+  const [dark, setDark] = useTheme()
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState('')
   async function signOut() {

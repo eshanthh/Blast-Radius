@@ -17,6 +17,7 @@ from fastapi.staticfiles import StaticFiles
 from starlette.concurrency import run_in_threadpool
 
 from .platform_proxy import router as platform_router
+from .chat import ChatBudget, router as chat_router
 from .data import DatasetError, MAX_WORKBOOK_BYTES, read_workbook, parse_workbook
 from .engine.mitigation import compare, mitigate
 from .engine.propagation import ScenarioError, simulate
@@ -60,6 +61,7 @@ class State:
 @asynccontextmanager
 async def lifespan(app):
     app.state.store = await run_in_threadpool(State)
+    app.state.chat_budget = ChatBudget()
     yield
 
 
@@ -304,6 +306,7 @@ async def validate_import(request: Request, activate: bool = False,
 
 
 app.include_router(platform_router)
+app.include_router(chat_router)
 
 
 frontend_build = Path(__file__).resolve().parents[2] / "frontend" / "dist"

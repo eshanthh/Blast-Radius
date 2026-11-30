@@ -1,8 +1,8 @@
 /* Shared workspace treatment for the participant benchmark. */
 .benchmark-workspace {
-  --ink: #18221b; --muted: #62685e; --quiet: #737b69;
-  --forest: #283620; --forest-deep: #18221b; --mint: #d4ef81;
-  --frost: #f6f7f2; --line: #d5d8cf; --control-line: #bac2b1; --radius: 6px;
+  --ink: #111411; --muted: #62685e; --quiet: #737b69;
+  --forest: #283620; --forest-deep: #111411; --mint: #b8f5cd;
+  --frost: #f5f8f6; --line: #d5dfd8; --control-line: #bac2b1; --radius: 6px;
 }
 .benchmark-main { overflow-x: clip; padding-top: 28px; }
 .benchmark-main .workspace-breadcrumb { margin-bottom: 28px; }
@@ -18,8 +18,8 @@
 .benchmark-main .field :is(input, select, textarea) { border-radius: 5px; min-height: 42px; font-size: 12px; }
 .benchmark-main .button { font-weight: 580; min-height: 42px; }
 .benchmark-main .button.small { min-height: 34px; font-size: 11px; }
-.benchmark-main .button.secondary:hover, .benchmark-main .button[aria-pressed=true] { background: #edf2e3; border-color: #7e9166; }
-.benchmark-main .button.ghost:hover { background: #e8eddd; }
+.benchmark-main .button.secondary:hover, .benchmark-main .button[aria-pressed=true] { background: #e1f4e8; border-color: #7e9166; }
+.benchmark-main .button.ghost:hover { background: #e1f4e8; }
 .benchmark-main .result-lead { gap: 12px; align-items: flex-start; flex-direction: column; }
 .benchmark-main .result-lead h2 { font-size: 25px; letter-spacing: -.04em; }
 .benchmark-main .result-lead p { font-size: 12px; }
@@ -32,12 +32,12 @@
 .benchmark-main .result-stats > :nth-child(4) dd { color: #796393; }
 .benchmark-main .secondary-stats { padding-block: 2px 12px; border-top: 0; }
 .benchmark-main .secondary-stats dd { font-size: 20px; }
-.benchmark-main .diagram { background: #f8f9f5; }
+.benchmark-main .diagram { background: #f5f8f6; }
 .benchmark-main .sim-graph .diagram { height: 430px; }
 .benchmark-main .graph-domain { background: #edf0e580; border-color: #d9dfd1; color: #69735d; }
-.benchmark-main .graph-node.risk-root { background: #d4ef81; border-color: #6b8539; color: #283620; }
+.benchmark-main .graph-node.risk-root { background: #b8f5cd; border-color: #087c36; color: #283620; }
 .benchmark-main .graph-node.node-selected { box-shadow: 0 0 0 3px #758b5340; }
-.benchmark-main .selected-row { background: #f0f5e5; }
+.benchmark-main .selected-row { background: #e1f4e8; }
 .benchmark-main .notice:not(.error) { background: #f3f6ed; border-color: #d8e1cb; color: #4f5f3e; }
 .benchmark-main .table-filters { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 .simulation-welcome { padding: 0 12px 24px; text-align: center; }
@@ -48,7 +48,7 @@
 .simulation-welcome > p { max-width: 46ch; margin: 16px auto 30px; font-size: 14px; line-height: 1.75; }
 .practice-shortcuts { text-align: left; max-width: 520px; margin: auto; border-top: 1px solid var(--rule); }
 .practice-shortcuts button { display: flex; align-items: center; gap: 16px; padding: 20px 10px; border-bottom: 1px solid var(--rule); width: 100%; text-align: left; transition: background .2s; }
-.practice-shortcuts button:hover { background: #f0f5e5; }
+.practice-shortcuts button:hover { background: #e1f4e8; }
 .practice-code { color: #63714f; font-size: 11px; letter-spacing: .04em; }
 .practice-shortcuts button > span:nth-child(2) { display: grid; gap: 5px; min-width: 0; }
 .practice-shortcuts strong { font-size: 14px; font-weight: 550; overflow-wrap: anywhere; }

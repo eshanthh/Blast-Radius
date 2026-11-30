@@ -14,7 +14,12 @@ AUTH_PATHS = {
     "api/auth/email/send-reset-password", "api/auth/email/exchange-reset-password-token",
     "api/auth/email/reset-password",
 }
-ALLOWED = AUTH_PATHS | {"api/database/records/repository_inspections", "functions/inspect-repository"}
+OAUTH_METHODS = {
+    "api/auth/oauth/github": "GET",
+    "api/auth/oauth/google": "GET",
+    "api/auth/oauth/exchange": "POST",
+}
+ALLOWED = AUTH_PATHS | OAUTH_METHODS.keys() | {"api/database/records/repository_inspections", "functions/inspect-repository"}
 
 
 @router.api_route("/api/auth/{auth_path:path}", methods=["GET", "POST"], include_in_schema=False)
@@ -24,6 +29,8 @@ async def platform_proxy(request: Request):
     path = request.url.path.lstrip("/")
     if path not in ALLOWED:
         raise HTTPException(404, "Unknown platform route")
+    if path in OAUTH_METHODS and request.method != OAUTH_METHODS[path]:
+        raise HTTPException(405, "Method not allowed", headers={"Allow": OAUTH_METHODS[path]})
     if len(request.url.query) > 4096:
         raise HTTPException(413, "Query too large")
     origin = request.headers.get("origin")

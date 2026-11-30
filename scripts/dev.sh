@@ -1,6 +1,11 @@
 #!/usr/bin/env bash
 set -euo pipefail
 cd "$(dirname "$0")/.."
+if [[ -f .env.gemini ]]; then
+  set -a
+  source .env.gemini
+  set +a
+fi
 .venv/bin/python -m uvicorn backend.app.main:app --host 127.0.0.1 --port 8000 --no-access-log &
 backend=$!
 (

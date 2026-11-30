@@ -61,7 +61,7 @@ export default function BenchmarkApp() {
   const currentResult = result && result.dataset_version === data?.topology.dataset_version ? result : null
 
   return <WorkspaceShell section="benchmark" components={data?.topology.components} onComponent={setFocusComponent}>
-    <main id="main-content" tabIndex={-1} className={`workspace-main benchmark-main page-${page}`}>
+    <main id="main-content" tabIndex={-1} key={page} className={`workspace-main benchmark-main route-enter page-${page}`}>
       <div className="workspace-breadcrumb"><Zap size={17} /><span>Benchmark</span><ChevronRight size={15} /><span>{sections.find(([id]) => id === page)?.[1]}</span></div>
       {!data ? error ? <div className="stack"><ErrorNote message={error} /><button className="button secondary retry" type="button"
         onClick={refresh}>Retry workspace</button></div> : <Loading /> :
